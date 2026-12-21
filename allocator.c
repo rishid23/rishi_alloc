@@ -30,6 +30,40 @@ void dump_heap(void *arena, size_t capacity) {
 }
 
 
+
+void *rishi_malloc(void *arena, size_t capacity, size_t bytes) {
+    size_t rem = bytes % 16;
+    size_t padd = 16 - rem;
+
+    if(rem == 0) {
+        padd = 0;
+    }
+
+    size_t roundpayloadsize = bytes + padd;
+    size_t totalblocksize = roundpayloadsize + sizeof(struct BlockHeader);
+    unsigned char *base = arena;
+    size_t offset = 0;
+
+    while(offset < capacity) {
+        struct BlockHeader *block = (struct BlockHeader *)(base + offset);
+        if (block->is_free && block->total_blocsize >= totalblocksize) {
+            size_t leftospace = block->total_blocsize - totalblocksize;
+            if (leftospace >= 32) {
+                struct BlockHeader *freesp = (struct BlockHeader *)(base + offset + totalblocksize);
+                freesp->total_blocsize = leftospace;
+                freesp->is_free = true;
+                block->total_blocsize = totalblocksize;
+            }
+            block->is_free = false;
+            return ((base + offset) + sizeof(struct BlockHeader));
+        }
+        offset += block->total_blocsize;
+
+    }
+    
+    return NULL;
+}
+
 int main(void) {
     void *arena = malloc(16384);
     if (arena == NULL) {
@@ -37,9 +71,36 @@ int main(void) {
     }
 
     rishi_init(arena, 16384);
+    unsigned char *ptr = rishi_malloc(arena, 16384, 20);
 
+    if (ptr == NULL) {
+        free(arena);
+        printf("Allocation failed\n");
+        return 1;
+    }
+
+    else {
+        *ptr = 42;
+        printf("Allocation succeeded\n");
+    }
+
+    unsigned char *ptr1 = rishi_malloc(arena, 16384, 8);
+
+    if(ptr1 == NULL) {
+        free(arena);
+        printf("Allocation failed\n");
+        return 1;
+    }
+
+    else {
+        *ptr1 = 99;
+        printf("Allocation succeeded\n");
+        
+    }
+    
+    printf("Pointer Byte 1: %hhu \nPointer 1 Byte 1: %hhu \n", *ptr, *ptr1); 
+    
     dump_heap(arena, 16384);
-
 
     free(arena);
 
