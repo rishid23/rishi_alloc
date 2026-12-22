@@ -64,6 +64,49 @@ void *rishi_malloc(void *arena, size_t capacity, size_t bytes) {
     return NULL;
 }
 
+
+void rishi_free(void *arena, size_t capacity, void *payload) {
+    unsigned char *base = arena;
+    size_t offset = 0;
+
+    struct BlockHeader *prev = (struct BlockHeader *)(NULL);
+
+    while(offset < capacity) {
+        struct BlockHeader *block = (struct BlockHeader *)(base + offset);
+       
+        void *start = ((base+offset)+sizeof(struct BlockHeader));
+        
+        if (start == payload) {
+            block->is_free = true;
+            size_t noffset = offset + block->total_blocsize;
+         
+            if (noffset < capacity) {
+                struct BlockHeader *next = (struct BlockHeader *)(base + noffset);
+                if(next->is_free) {
+                    block->total_blocsize += next->total_blocsize;
+                }
+            }
+            
+            if (prev != NULL) {
+                if(prev->is_free) {
+                    prev->total_blocsize += block->total_blocsize;
+                }
+            }
+
+            return;
+        }
+
+        prev = block;
+        
+        offset += block->total_blocsize;
+
+    }
+}
+
+
+
+
+
 int main(void) {
     void *arena = malloc(16384);
     if (arena == NULL) {
@@ -100,6 +143,22 @@ int main(void) {
     
     printf("Pointer Byte 1: %hhu \nPointer 1 Byte 1: %hhu \n", *ptr, *ptr1); 
     
+    rishi_free(arena, 16384, ptr);
+
+    dump_heap(arena, 16384);
+
+    unsigned char *newptr = rishi_malloc(arena, 16384, 20);
+
+    if(ptr == newptr) {
+        printf("Reused the same address\n");
+    }
+
+    
+    
+    rishi_free(arena, 16384, ptr1);
+
+    rishi_free(arena, 16384, newptr);
+
     dump_heap(arena, 16384);
 
     free(arena);
