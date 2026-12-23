@@ -32,6 +32,11 @@ void dump_heap(void *arena, size_t capacity) {
 
 
 void *rishi_malloc(void *arena, size_t capacity, size_t bytes) {
+
+    if(bytes == 0 || bytes > capacity) {
+        return NULL;
+    }
+    
     size_t rem = bytes % 16;
     size_t padd = 16 - rem;
 
@@ -137,6 +142,18 @@ int main(void) {
     }
 
     rishi_init(arena, 16384);
+
+    unsigned char *mt = rishi_malloc(arena, 16384, 0);
+    unsigned char *mt1 = rishi_malloc(arena, 16384, 16385);
+
+    if(mt == NULL) {
+        printf("0 bytes not accepted to allocate\n");
+    }
+
+    if(mt1 == NULL) {
+        printf("Bytes requested must be smaller than arena size\n");
+    }
+
     unsigned char *ptr = rishi_malloc(arena, 16384, 20);
 
     if (ptr == NULL) {
@@ -212,6 +229,19 @@ int main(void) {
     }
 
     first->total_blocsize = orig_size;
+
+    unsigned char *exfit = rishi_malloc(arena, 16384, 16368);
+
+    if(exfit != NULL) {
+        printf("Exact fit worked!\n");
+    }
+
+
+    unsigned char *check = rishi_malloc(arena, 16384, 1);
+
+    if(check == NULL) {
+        printf("Full arena rej another alloc\n");
+    }
     
     free(arena);
 
