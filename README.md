@@ -4,6 +4,8 @@ Okay, so I’ve always been curious about how memory allocation works in C, espe
 
 The demo starts by using standard `malloc` once to get a 16 KiB chunk of memory. From there, `rishi_alloc` decides where each allocation goes, how to reuse freed space, and when two free blocks can become one.
 
+Also, I built this in the Ubuntu terminal and used Neovim to edit the C files. Honestly, it was a huge pain trying to nav and understand how nvim works but I got used to it after a while. I wanted to get comfortable with the whole workflow myself too so. Like from writing the code to building it with CMake and stepping into GDB when it crashed. Keeping it all in the terminal made it easier to see what each tool was doing. It also looked cooler...
+
 ## Build and run
 
 You’ll need a C11 compiler and CMake 3.16 or newer. From the project folder, run:
