@@ -105,6 +105,29 @@ void rishi_free(void *arena, size_t capacity, void *payload) {
 
 
 
+bool check_heap(void* arena, size_t capacity) {
+    unsigned char *base = arena;
+    size_t offset = 0;
+
+    while (offset < capacity) {
+        size_t rmi = capacity - offset;
+        if(rmi < sizeof(struct BlockHeader)) {
+            return false;
+        }
+        struct BlockHeader *block = (struct BlockHeader *)(base + offset);
+        size_t block_size = block->total_blocsize;
+
+        if(block_size < sizeof(struct BlockHeader) || block_size > rmi || block_size % 16 != 0) {
+            return false;
+        }
+
+        offset += block_size;
+
+    }
+
+    return true;
+}
+
 
 
 int main(void) {
@@ -159,8 +182,37 @@ int main(void) {
 
     rishi_free(arena, 16384, newptr);
 
+    bool chek = check_heap(arena, 16384);
+
+    if(chek) {
+        printf("Heap check passed\n");
+    }
+
+    else {
+        printf("Heap check failed..\n");
+        return 1;
+    }
+
     dump_heap(arena, 16384);
 
+    struct BlockHeader *first = arena;
+    size_t orig_size = first->total_blocsize;
+
+    first->total_blocsize = 16400;
+
+    bool c = check_heap(arena, 16384);
+
+    if(c) {
+        printf("Oversized block accepted\n");
+        return 1;
+    }
+
+    else {
+        printf("Oversized block rejected\n");
+    }
+
+    first->total_blocsize = orig_size;
+    
     free(arena);
 
     return 0;
