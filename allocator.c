@@ -242,7 +242,45 @@ int main(void) {
     if(check == NULL) {
         printf("Full arena rej another alloc\n");
     }
+
+    rishi_free(arena, 16384, exfit);
+
+    unsigned char *a = rishi_malloc(arena, 16384, 4080);
+    unsigned char *b = rishi_malloc(arena, 16384, 4080);
+    unsigned char *ce = rishi_malloc(arena, 16384, 8176);
+
+    if(a == NULL || b == NULL || ce == NULL) {
+        printf("One of the calls did not succeed\n");
+    }
     
+    else {
+        rishi_free(arena, 16384, a);
+        rishi_free(arena, 16384, ce);
+        dump_heap(arena, 16384);
+    }
+
+    unsigned char *fin = rishi_malloc(arena, 16384, 10000);
+
+    if (fin == NULL) {
+        printf("10,000 byte req failed while free blocks were seperated\n");
+    }
+
+    else {
+        printf("Something went wrong with alloc..\n");
+    }
+
+    rishi_free(arena, 16384, b);
+
+    unsigned char *fine = rishi_malloc(arena, 16384, 10000);
+
+    if(fine == NULL) {
+        printf("Pointer b was not freed properly\n");
+    }
+
+    else {
+        printf("Pointer fin was able to allocate after b was freed!\n");
+    }
+
     free(arena);
 
     return 0;
